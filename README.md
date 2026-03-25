@@ -27,59 +27,17 @@ SGR-Meme 包含以下核心模块：
 - 多融合
 - 输出二分类（有害/无害）或五分类（有害类型）结果
 
-## 项目结构
 
-```
-SGR-Meme/
-├── meme.py              # 主模型定义
-├── config.py            # 配置文件
-├── dataset.py           # 数据集加载
-├── model/               # 预训练模型目录
-│   └── README.md        # Chinese-CLIP 模型说明
-├── DATA/                # 数据目录
-│   ├── meme/            # 图像文件
-│   ├── train_struct.json
-│   ├── test_struct.json
-│   └── README.md        # 数据集说明
-└── README.md            # 项目说明文件
-```
-
-## 环境要求
-
-- Python 3.8+
-- PyTorch 1.9+
-- transformers
-- torch-geometric
-- Pillow
-
-### 安装依赖
-
-```bash
-pip install torch torchvision
-pip install transformers
-pip install torch-geometric
-pip install Pillow
-```
 
 ## 数据准备
 
-### 1. 下载数据集
+### 下载数据集
 
 从 ToxiCN_MM 数据集获取数据：
 https://github.com/DUT-lujunyu/ToxiCN_MM
 
-### 2. 目录结构
 
-将数据按照以下结构组织：
-
-```
-DATA/
-├── meme/              # 所有 meme 图像文件
-├── train_struct.json  # 训练集（包含语义结构标注）
-└── test_struct.json   # 测试集（包含语义结构标注）
-```
-
-### 3. 数据格式
+### 数据格式
 
 每个样本包含：
 - `text`: meme 文本
@@ -123,74 +81,6 @@ git lfs install
 git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chinese-clip-vit-base-p
 ```
 
-### atch16推理示例
-
-```python
-import torch
-from meme import SGRMeme
-from config import cfg
-
-# 加载模型
-model = SGRMeme(cfg).to(cfg.device)
-model.load_state_dict(torch.load("outputs/best_model.pt"))
-model.eval()
-
-# 推理
-texts = ["示例文本"]
-image_paths = ["Data/meme/example.jpg"]
-semantic_structs = [{
-    "图片主体": "主体描述",
-    "文本角色": "角色描述",
-    "核心概念": "概念描述",
-    "场景": "场景描述",
-    "图像描述": "图像详细描述",
-    "文本描述": "文本详细描述"
-}]
-
-with torch.no_grad():
-    logits, aux = model(texts, image_paths, semantic_structs)
-    prediction = logits.argmax(dim=-1)
-    print(f"预测结果：{prediction.item()}")
-```
-
-### 训练示例
-
-```python
-from torch.utils.data import DataLoader
-from dataset import MemeDataset
-from meme import SGRMeme
-from config import cfg
-
-# 加载数据
-train_dataset = MemeDataset(cfg.train_json, cfg.image_root, cfg.task)
-train_loader = DataLoader(train_dataset, batch_size=cfg.batch_size, shuffle=True)
-
-# 初始化模型
-model = SGRMeme(cfg).to(cfg.device)
-optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
-
-#
-for epoch in range 训练循环(cfg.max_epochs):
-    model.train()
-    for batch in train_loader:
-        texts = batch["text"]
-        image_paths = batch["image_path"]
-        semantic_structs = batch["semantic_struct"]
-        labels = batch["label"].to(cfg.device)
-        route_labels = batch["route_label"].to(cfg.device)
-        
-        optimizer.zero_grad()
-        logits, aux = model(texts, image_paths, semantic_structs, route_labels)
-        
-        # 计算损失
-        loss = F.cross_entropy(logits, labels)
-        if cfg.use_router:
-            route_loss = F.cross_entropy(aux["route_logits"], route_labels)
-            loss += cfg.router_loss_weight * route_loss
-        
-        loss.backward()
-        optimizer.step()
-```
 
 ## 语义使用以下 6字段说明
 
@@ -233,10 +123,4 @@ for epoch in range 训练循环(cfg.max_epochs):
 - Chinese-CLIP: https://github.com/OFA-Sys/Chinese-CLIP
 - HuggingFace 模型：https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16
 
-## License
 
-本项目仅供学术研究和教育使用。
-
-## 联系方式
-
-如有问题，请通过 GitHub Issues 联系。
