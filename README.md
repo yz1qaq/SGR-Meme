@@ -1,4 +1,3 @@
-# SGR-Meme
 # SGR-Meme: 基于语义图引导的多模态有害 Meme 检测
 
 ## 项目简介
