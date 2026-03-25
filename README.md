@@ -103,18 +103,6 @@ git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chi
 
 在 ToxiCN_MM 数据集上的实验结果请参考相关论文。
 
-## 引用
-
-如果使用本代码或数据集，请引用：
-
-```bibtex
-@inproceedings{toxicn_mm,
-  title={ToxiCN\_MM: A Large-scale Chinese Multimodal Harmful Meme Dataset},
-  author={...},
-  booktitle={NeurIPS},
-  year={2024}
-}
-```
 
 ## 相关链接
 
