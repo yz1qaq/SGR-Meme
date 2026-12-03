@@ -1,0 +1,6 @@
+torch==2.6.0
+torchvision==0.21.0
+torch-geometric==2.6.1
+transformers==4.49.0
+numpy==1.26.4
+Pillow==11.3.0

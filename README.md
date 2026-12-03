@@ -10,12 +10,10 @@ SGR-Meme 是一个基于语义图引导的多模态有害 Meme 检测模型。�
 
 ### 模型架构
 
-1. **语义图中介 `GraphSemanticMediator`（GSM）**。将图片主体、文本角色、核心概念等六个字段组织为语义图，用多头图注意力网络（GAT）编码字段间的关系，并通过全局均值池化得到图表示。当前实现声明了三层 GAT，前向传播使用前两层，默认使用 4 个注意力头。
-2. **图引导语义注入 `GraphGuidedSemanticInjection`（GSI）**。通过交叉注意力将语义图信息注入文本和图像特征，用门控机制调节注入量，增强两种模态的语义表示。
-3. **语义决策路由 `SemanticDecisionRouter`（SDR）**。根据文本和图像特征进行动态路由。四种策略对应无害、文本模态、图像模态和双模态，决定哪些模态使用语义增强后的表示。
-4. **有害 Meme 分类器 `HarmfulMemeClassifier`**。融合文本、图像及语义图特征，并结合文本和图像特征的逐元素乘积及绝对差，输出二分类（有害或无害）或五分类（有害类型任务）结果。
-
-六个语义字段及其关系使输入分类器的结构化语义信息可查阅。
+1. Chinese-CLIP 提取文本和图像各自的 CLS 表示，并投影到 512 维。
+2. 两层四头 GAT 将每条样本的六个语义字段编码成六个节点。文本和图像各自将 CLS 与这六个节点组成七个 token，并通过两层自注意力得到增强后的 CLS。
+3. 路由头根据原始图文表示预测四条路线。路线 0 使用原始图文，路线 1 只增强图像，路线 2 只增强文本，路线 3 同时增强图文。
+4. 分类器拼接两个选中的向量，输入维度是 1024。Task1 和 Task2 分别训练，输出分别为 2 类和 5 类。
 
 ### 数据准备
 
@@ -46,35 +44,28 @@ JSON 中请保留以下中文键名。
 
 ### 模型配置
 
-在 `config.py` 中设置任务、路径和超参数。下方列出默认值，相对路径以仓库根目录为基准。
-
-```python
-# 任务
-task = "task1"  # task1 为二分类，task2 为五分类
-
-# 数据路径
-train_json = "Data/train_struct.json"
-test_json = "Data/test_struct.json"
-image_root = "Data/meme"
-
-# 预训练模型路径
-clip_path = "model/chinese-clip-vit-base-patch16"
-
-# 超参数
-batch_size = 8
-lr = 2e-5
-max_epochs = 20
-```
+在 `config.py` 中配置训练和测试 JSON、图像目录与 Chinese-CLIP 路径。
+`train.py` 默认使用官方划分，训练 20 个 epoch 后保存最后一轮权重并评估。
+训练入口支持 `--seed` 和 `--batch-size`。也可通过 `CLIP_PATH` 指定本地权重目录。
 
 ### 加载预训练模型
 
-在仓库根目录执行以下命令。从 Hugging Face 下载 Chinese-CLIP ViT-B/16 后，将目录改为 `clip_path` 中的默认名称。更多加载方式见 [预训练模型说明](model/README.md)。
+在仓库根目录执行以下命令。从 Hugging Face 下载 Chinese-CLIP ViT-B/16 到 `clip_path` 中的默认目录。更多加载方式见 [预训练模型说明](model/README.md)。
 
 ```bash
 git lfs install
-git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chinese-clip-vit-base-p
-mv model/chinese-clip-vit-base-p model/chinese-clip-vit-base-patch16
+git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chinese-clip-vit-base-patch16
 ```
+
+### 单卡训练
+
+```bash
+python -m pip install -r requirements.txt
+CUDA_VISIBLE_DEVICES=0 python -u train.py task1 --seed 42 --batch-size 16
+CUDA_VISIBLE_DEVICES=0 python -u train.py task2 --seed 42 --batch-size 8
+```
+
+每个任务和种子都有独立的结果目录。训练脚本保存最后一轮权重、逐样本预测、候选路线 logits 和评估指标。模型入口为 `from meme import SGRMeme`。
 
 ### 实验结果
 
@@ -94,12 +85,10 @@ SGR-Meme is a semantic graph-guided model for multimodal harmful meme detection.
 
 ### Architecture
 
-1. **`GraphSemanticMediator` (GSM)** builds a semantic graph from six fields, including the main image subject, text roles, and core concept. A multi-head graph attention network (GAT) encodes the relationships between fields, and global mean pooling produces the graph representation. The current implementation declares three GAT layers and uses the first two in the forward pass. It defaults to four attention heads.
-2. **`GraphGuidedSemanticInjection` (GSI)** uses cross-attention to inject semantic graph information into the text and image features. Gates regulate the amount of information added to each modality.
-3. **`SemanticDecisionRouter` (SDR)** dynamically selects from four routing strategies based on the text and image features. The strategies correspond to harmless, text, image, and both modalities. The selected strategy determines which modalities use semantically enhanced representations.
-4. **`HarmfulMemeClassifier`** fuses text, image, and semantic graph features alongside the element-wise product and absolute difference of the text and image features. It produces logits for binary classification (harmful or harmless) or the five-class harmfulness category task.
-
-The six semantic fields and their relationships make the structured semantic input to the classifier inspectable.
+1. Chinese-CLIP extracts the text and image CLS representations and projects both to 512 dimensions.
+2. A two-layer, four-head GAT encodes the six semantic fields as six nodes per meme. Each modality combines its own CLS with the six nodes and applies two self-attention layers to obtain an enhanced CLS.
+3. The router predicts one of four routes from the original text and image representations. Route 0 uses both original representations, route 1 enhances the image, route 2 enhances the text, and route 3 enhances both modalities.
+4. The classifier concatenates the two selected representations as a 1,024-dimensional vector. Task1 and Task2 are trained separately and have two and five output classes, respectively.
 
 ### Data preparation
 
@@ -130,35 +119,28 @@ Use the original Chinese keys in the JSON.
 
 ### Configuration
 
-Set the task, paths, and hyperparameters in `config.py`. The defaults are shown below, with relative paths resolved from the repository root.
-
-```python
-# Task
-task = "task1"  # task1 for binary classification, task2 for five-class classification
-
-# Data paths
-train_json = "Data/train_struct.json"
-test_json = "Data/test_struct.json"
-image_root = "Data/meme"
-
-# Pretrained model path
-clip_path = "model/chinese-clip-vit-base-patch16"
-
-# Hyperparameters
-batch_size = 8
-lr = 2e-5
-max_epochs = 20
-```
+Set the train and test JSON paths, image directory, and Chinese-CLIP path in `config.py`.
+By default, `train.py` uses the official split, trains for 20 epochs, and evaluates the final checkpoint.
+Use `--seed` and `--batch-size` to configure the run. Set `CLIP_PATH` to use a different local checkpoint.
 
 ### Load the pretrained model
 
-Run these commands from the repository root. After downloading Chinese-CLIP ViT-B/16 from Hugging Face, rename its directory to match the default `clip_path`. See the [pretrained model notes](model/README.md) for more loading options.
+Run these commands from the repository root. Download Chinese-CLIP ViT-B/16 from Hugging Face into the default `clip_path` directory. See the [pretrained model notes](model/README.md) for more loading options.
 
 ```bash
 git lfs install
-git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chinese-clip-vit-base-p
-mv model/chinese-clip-vit-base-p model/chinese-clip-vit-base-patch16
+git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chinese-clip-vit-base-patch16
 ```
+
+### Single-GPU training
+
+```bash
+python -m pip install -r requirements.txt
+CUDA_VISIBLE_DEVICES=0 python -u train.py task1 --seed 42 --batch-size 16
+CUDA_VISIBLE_DEVICES=0 python -u train.py task2 --seed 42 --batch-size 8
+```
+
+Each task and seed produces a separate run directory with the final weights, per-example predictions, candidate-route logits, and evaluation metrics. Import the model with `from meme import SGRMeme`.
 
 ### Experimental results
 
