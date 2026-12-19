@@ -1,42 +1,18 @@
-# Chinese-CLIP-ViT-Base-Patch16 模型
+# Chinese-CLIP ViT-B/16
 
-## 模型来源
+SGR-Meme 使用 [OFA-Sys 的 Chinese-CLIP ViT-B/16](https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16)。文本和图像编码器的隐藏维度均为 768。两个模态的 CLS 表示分别投影到 512 维。
 
-本模型使用 Opendatalab 提供的 Chinese-CLIP 预训练模型。
+SGR-Meme uses [Chinese-CLIP ViT-B/16](https://github.com/OFA-Sys/Chinese-CLIP) from OFA-Sys. Both encoders have a hidden size of 768. Each modality’s CLS representation is projected to 512 dimensions.
 
-## 下载方式
+## 下载 / Download
 
-从 HuggingFace 下载：
+在仓库根目录执行以下命令。Run these commands from the repository root.
+
 ```bash
 git lfs install
-git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16
+git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chinese-clip-vit-base-patch16
 ```
 
-或者使用 transformers 直接加载：
-```python
-from transformers import ChineseCLIPProcessor, ChineseCLIPModel
+若已有本地权重，请将 [config.py](../config.py) 中的 `clip_path` 指向包含模型和处理器文件的目录。
 
-processor = ChineseCLIPProcessor.from_pretrained("OFA-Sys/chinese-clip-vit-base-patch16")
-model = ChineseCLIPModel.from_pretrained("OFA-Sys/chinese-clip-vit-base-patch16")
-```
-
-## 模型说明
-
-- **模型架构**: CLIP (Contrastive Language-Image Pre-training)
-- **Backbone**: ViT-B/16
-- **隐藏层维度**: 512
-- **训练数据**: 大规模中文图文对数据
-
-## 使用方法
-
-在本项目中，模型路径配置在 `config.py` 中：
-```python
-clip_path = os.path.join(base_dir, "model/chinese-clip-vit-base-patch16")
-```
-
-请确保将下载的模型文件放置在 `model/chinese-clip-vit-base-patch16` 目录下。
-
-## 参考文献
-
-- Chinese-CLIP: https://github.com/OFA-Sys/Chinese-CLIP
-- CLIP 论文: https://arxiv.org/abs/2103.00020
+If you already have a local copy, set `clip_path` in [config.py](../config.py) to the directory that contains the model and processor files.

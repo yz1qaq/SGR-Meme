@@ -1,4 +1,3 @@
-
 import os
 import torch
 
@@ -15,35 +14,9 @@ class Config:
     clip_path = os.path.join(base_dir, "model/chinese-clip-vit-base-patch16")
 
     hidden_dim = 512
-    gat_hidden_dim = 512
-    gat_out_dim = 512
     gat_heads = 4
-
     freeze_clip = False
-    batch_size = 8
-    lr = 2e-5
-    weight_decay = 1e-4
-    max_epochs = 20
-    early_stop = True
-    early_stop_patience = 5
-    early_stop_delta = 1e-4
-
-    use_router = True
-    router_num_classes = 4
-    router_loss_weight = 0.1
-
-    use_residual_injection = True
-
     device = "cuda" if torch.cuda.is_available() else "cpu"
-
-    task2_loss_strategy="combined"
-
-    save_dir = os.path.join(base_dir, "outputs")
-    log_file = "train_log.json"
-    best_model_path = "best_model.pt"
-
-    def __init__(self):
-        os.makedirs(self.save_dir, exist_ok=True)
 
     @property
     def num_classes(self):
