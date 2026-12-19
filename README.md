@@ -59,10 +59,14 @@ git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chi
 
 ### 单卡训练
 
+`train.py` 要求仅有一张可见的 CUDA GPU。以下示例使用官方数据划分，每条命令用一个随机种子训练一个任务。论文第 V 节给出了多卡实验的配置，其中的批量大小按每张 GPU 计算。
+
+可根据显存使用 `--batch-size` 调整单卡批量大小。若省略该参数，脚本会读取环境变量 `BATCH_SIZE`，未设置时默认为 16。
+
 ```bash
 python -m pip install -r requirements.txt
-CUDA_VISIBLE_DEVICES=0 python -u train.py task1 --seed 42 --batch-size 16
-CUDA_VISIBLE_DEVICES=0 python -u train.py task2 --seed 42 --batch-size 8
+CUDA_VISIBLE_DEVICES=0 python -u train.py task1 --split official --seed 42
+CUDA_VISIBLE_DEVICES=0 python -u train.py task2 --split official --seed 42
 ```
 
 每个任务和种子都有独立的结果目录。训练脚本保存最后一轮权重、逐样本预测、候选路线 logits 和评估指标。模型入口为 `from meme import SGRMeme`。
@@ -134,10 +138,14 @@ git clone https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16 model/chi
 
 ### Single-GPU training
 
+`train.py` runs one task with one seed and requires exactly one visible CUDA GPU. The examples below use the official split on a single GPU. Section V of the paper reports the multi-GPU training configuration and gives batch sizes per GPU.
+
+Use `--batch-size` to adjust the batch size to fit GPU memory. If you omit this option, the script reads `BATCH_SIZE` from the environment and defaults to 16 if the variable is unset.
+
 ```bash
 python -m pip install -r requirements.txt
-CUDA_VISIBLE_DEVICES=0 python -u train.py task1 --seed 42 --batch-size 16
-CUDA_VISIBLE_DEVICES=0 python -u train.py task2 --seed 42 --batch-size 8
+CUDA_VISIBLE_DEVICES=0 python -u train.py task1 --split official --seed 42
+CUDA_VISIBLE_DEVICES=0 python -u train.py task2 --split official --seed 42
 ```
 
 Each task and seed produces a separate run directory with the final weights, per-example predictions, candidate-route logits, and evaluation metrics. Import the model with `from meme import SGRMeme`.
